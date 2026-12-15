@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="BankingAgenticAI.Api/BankingAgenticAI.Api.csproj" />
+  <Project Path="BankingAgenticAI.Application/BankingAgenticAI.Application.csproj" />
+  <Project Path="BankingAgenticAI.Domain/BankingAgenticAI.Domain.csproj" />
+  <Project Path="BankingAgenticAI.Infrastructure/BankingAgenticAI.Infrastructure.csproj" />
+</Solution>
