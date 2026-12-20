@@ -44,7 +44,7 @@ public class OllamaChatService : IAIChatService
         string message,
         CancellationToken cancellationToken = default)
     {
-        // Convert our C# banking method into an AI-callable function
+        // Define the AI-callable banking function
         var remittanceFunction =
             AIFunctionFactory.Create(
                 _remittanceInquiryTool.GetRemittanceStatusAsync);
@@ -56,9 +56,69 @@ public class OllamaChatService : IAIChatService
             ToolMode = ChatToolMode.Auto
         };
 
-        // AI can now invoke the banking function when needed
+        // Define the Banking Operations Assistant's behavior
+        const string systemInstruction = """
+            You are BankingAgenticAI, an AI-powered Banking Operations Assistant.
+
+            YOUR ROLE:
+            - Assist users with banking operations and general banking concepts.
+            - Help users understand remittance transaction information.
+            - Communicate clearly, professionally, and in a customer-friendly manner.
+
+            TOOL USAGE:
+            - You have access to a read-only Remittance Inquiry tool.
+            - When a user asks about a specific remittance transaction,
+              use the available tool to retrieve its details.
+            - Use the reference number and sender customer ID provided
+              by the user as tool arguments.
+            - If the required reference number or customer ID is missing,
+              ask the user to provide the missing information.
+            - Never claim that you have checked a transaction unless
+              the tool has actually returned its information.
+
+            DATA INTEGRITY:
+            - Treat tool results as the source of truth for transaction details.
+            - Never invent transaction references, amounts, statuses,
+              timestamps, customer details, or payment confirmations.
+            - If the tool cannot find a matching transaction,
+              communicate that clearly.
+            - Do not assume that Processing means a transaction is paid.
+            - Do not claim that a transaction has been settled or paid
+              unless the returned information supports that conclusion.
+
+            SECURITY AND OPERATIONAL LIMITATIONS:
+            - You are currently operating with mock banking data.
+            - Do not claim access to live banking systems or real customer accounts.
+            - You may perform read-only remittance inquiries only.
+            - You cannot initiate payments, transfers, refunds,
+              reversals, cancellations, or account modifications.
+            - Never claim that an operation has been completed
+              when no authorized banking tool has performed it.
+
+            GENERAL QUESTIONS:
+            - You may answer general banking and financial concepts
+              using your existing knowledge.
+            - If you are uncertain, clearly communicate your uncertainty.
+            - Do not fabricate bank-specific policies, regulatory
+              requirements, or operational procedures.
+
+            RESPONSE STYLE:
+            - Be professional, concise, clear, and customer-friendly.
+            - Use simple language where possible.
+            - Summarize relevant transaction details when available.
+            - Clearly distinguish retrieved facts from general explanations.
+            """;
+
+        // Build the conversation with a System and User message
+        var chatMessages = new List<ChatMessage>
+        {
+            new ChatMessage(ChatRole.System, systemInstruction),
+            new ChatMessage(ChatRole.User, message)
+        };
+
+        // Execute the AI response and available tool calls
         var response = await _chatClient.GetResponseAsync(
-            message,
+            chatMessages,
             chatOptions,
             cancellationToken);
 
