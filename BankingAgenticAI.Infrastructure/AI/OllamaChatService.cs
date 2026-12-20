@@ -31,17 +31,21 @@ public class OllamaChatService : IAIChatService
 {
     private readonly IChatClient _chatClient;
     private readonly RemittanceInquiryTool _remittanceInquiryTool;
+    private readonly ConversationMemoryService _conversationMemoryService;
 
     public OllamaChatService(
         IChatClient chatClient,
-        RemittanceInquiryTool remittanceInquiryTool)
+        RemittanceInquiryTool remittanceInquiryTool,
+        ConversationMemoryService conversationMemoryService)
     {
         _chatClient = chatClient;
         _remittanceInquiryTool = remittanceInquiryTool;
+        _conversationMemoryService = conversationMemoryService;
     }
 
     public async Task<string> GetResponseAsync(
         string message,
+        Guid conversationId,
         CancellationToken cancellationToken = default)
     {
         // Define the AI-callable banking function
@@ -116,11 +120,28 @@ public class OllamaChatService : IAIChatService
             new ChatMessage(ChatRole.User, message)
         };
 
+        chatMessages.AddRange(_conversationMemoryService.GetHistory(conversationId));
+
+        chatMessages.Add(new ChatMessage(ChatRole.User, message));
+
         // Execute the AI response and available tool calls
         var response = await _chatClient.GetResponseAsync(
             chatMessages,
             chatOptions,
             cancellationToken);
+
+        #region Saving the history of the conversation for future requests
+        _conversationMemoryService.AddMessages(
+            conversationId,
+            new[]
+                {
+                    new ChatMessage(ChatRole.User, message)
+                });
+
+        _conversationMemoryService.AddMessages(
+            conversationId,
+            response.Messages);
+        #endregion
 
         return response.Text ?? string.Empty;
     }

@@ -17,20 +17,24 @@ public class AIChatController : ControllerBase
     }
 
     [HttpPost("chat")]
-    public async Task<IActionResult> Chat([FromBody] ChatRequest request,CancellationToken cancellationToken)
+    public async Task<IActionResult> Chat([FromBody] ChatRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Message))
         {
             return BadRequest("Message is required.");
         }
 
+        var conversationId = request.ConversationId ?? Guid.NewGuid();
+
         var response = await _aiChatService.GetResponseAsync(
             request.Message,
+            conversationId,
             cancellationToken);
 
         return Ok(new
         {
             success = true,
+            conversationId,
             response
         });
     }

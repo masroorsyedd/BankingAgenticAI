@@ -34,6 +34,10 @@ builder.Services.AddScoped<RemittanceInquiryTool>();
 
 // Register our application-level AI service
 builder.Services.AddScoped<IAIChatService, OllamaChatService>();
+
+// Register the conversation memory service (Use this to maintain conversation history across multiple requests)
+builder.Services.AddSingleton<ConversationMemoryService>();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
